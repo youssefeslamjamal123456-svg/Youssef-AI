@@ -139,7 +139,7 @@ class ChatRepository(
             val uid = requireUserId()
             require(conversationId.isNotBlank()) { "Conversation ID cannot be blank" }
             require(role == "user" || role == "model") { "Invalid role" }
-            val safeText = text.trim().ifBlank { "صورة مرفقة" }.take(32000)
+            val safeText = text.trim().ifBlank { "صورة مرفقة" }.take(200000)
 
             val msgRef = conversationsCollection(uid)
                 .document(conversationId)

@@ -20,7 +20,7 @@
         },
         "personaId": {
           "type": "string",
-          "enum": ["general", "coder", "writer", "tutor", "translator"],
+          "enum": ["general", "gamedev", "coder", "writer", "tutor", "translator"],
           "description": "Selected AI assistant persona."
         },
         "lastMessagePreview": {
@@ -102,6 +102,67 @@
         "hasImage",
         "createdAt"
       ]
+    },
+    "SavedGame": {
+      "title": "SavedGame",
+      "description": "An AI-generated playable HTML5 game saved in the user's unlimited library.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the game."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "User prompt that created or last updated the game."
+        },
+        "genre": {
+          "type": "string",
+          "enum": ["arcade", "action", "puzzle", "racing", "strategy", "classic", "other"],
+          "description": "Game genre category."
+        },
+        "htmlCode": {
+          "type": "string",
+          "description": "Complete self-contained HTML5/CSS/JS playable game source code."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the game is starred as a favorite."
+        },
+        "playCount": {
+          "type": "integer",
+          "description": "Number of times the user launched this game."
+        },
+        "modelUsed": {
+          "type": "string",
+          "description": "Optional identifier of the Gemini model that generated this game."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of game creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "prompt",
+        "genre",
+        "htmlCode",
+        "favorite",
+        "playCount",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -112,6 +173,10 @@
     "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
       "description": "Messages belonging to a user's AI chat conversation."
+    },
+    "/users/{userId}/games/{gameId}": {
+      "schema": { "$ref": "#/entities/SavedGame" },
+      "description": "User-owned unlimited library of AI-generated playable HTML5 games."
     }
   }
 }

@@ -32,7 +32,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
              data.modelMode in ['smart', 'fast'] &&
-             data.personaId in ['general', 'coder', 'writer', 'tutor', 'translator'] &&
+             data.personaId in ['general', 'gamedev', 'coder', 'writer', 'tutor', 'translator'] &&
              data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
              data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
              data.pinned is bool &&
@@ -44,10 +44,23 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.conversationId is string && isValidId(data.conversationId) &&
              data.role in ['user', 'model'] &&
-             data.text is string && data.text.size() >= 1 && data.text.size() <= 32000 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 200000 &&
              data.hasImage is bool &&
              (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 80)) &&
              data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSavedGame(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1000 &&
+             data.genre in ['arcade', 'action', 'puzzle', 'racing', 'strategy', 'classic', 'other'] &&
+             data.htmlCode is string && data.htmlCode.size() >= 20 && data.htmlCode.size() <= 200000 &&
+             data.favorite is bool &&
+             data.playCount is int && data.playCount >= 0 && data.playCount <= 1000000 &&
+             (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
     match /users/{userId}/conversations/{conversationId} {
@@ -104,6 +117,39 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
       }
+    }
+
+    match /users/{userId}/games/{gameId} {
+      allow get: if isOwner(userId) && isValidId(gameId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(gameId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'prompt', 'genre', 'htmlCode',
+                         'favorite', 'playCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'prompt', 'genre', 'htmlCode',
+                         'favorite', 'playCount', 'modelUsed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedGame(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(gameId) &&
+                       isValidSavedGame(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'favorite', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['playCount', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'prompt', 'genre', 'htmlCode', 'modelUsed', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(gameId);
     }
   }
 }

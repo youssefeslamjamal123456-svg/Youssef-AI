@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Ofuq AI"
+rootProject.name = "Nova AI"
 
 include(":app")

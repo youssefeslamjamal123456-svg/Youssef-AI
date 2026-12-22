@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Card
@@ -114,8 +115,10 @@ import com.example.model.ChatMessage
 import com.example.model.ModelMode
 import com.example.model.UiState
 import com.example.ui.components.ChatSidebarContent
+import com.example.ui.components.GameArtifactCard
 import com.example.ui.components.MarkdownMessageText
 import com.example.ui.components.ModelPersonaSheet
+import com.example.util.GameHtmlExtractor
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -126,10 +129,10 @@ private data class StarterPrompt(
 )
 
 private val DEFAULT_STARTERS = listOf(
+    StarterPrompt("اصنع لعبة الآن 🎮", "اصنع لي لعبة حرب فضاء نيون جاهزة للعب بتحكم لمس ومؤثرات صوتية."),
     StarterPrompt("اشرح لي مفهوماً معقداً", "اشرح لي كيف تعمل الشبكات العصبية والذكاء الاصطناعي بأسلوب مبسط مع مثال واقعي."),
     StarterPrompt("اكتب كود برمجي نظيف", "اكتب لي دالة Kotlin نظيفة لقراءة قائمة عناصر وتصفيتها مع شرح مبسط للخطوات."),
-    StarterPrompt("صياغة بريد احترافي", "ساعدني في كتابة بريد إلكتروني احترافي لطلب اجتماع عمل لعرض فكرة مشروع جديد."),
-    StarterPrompt("خطة تعلّم وتنظيم", "ضع لي خطة عملية لمدة 4 أسابيع لتعلّم مهارة جديدة بمعدل ساعة يومياً.")
+    StarterPrompt("صياغة بريد احترافي", "ساعدني في كتابة بريد إلكتروني احترافي لطلب اجتماع عمل لعرض فكرة مشروع جديد.")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,6 +142,10 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     aiService: AiChatService,
     isDarkTheme: Boolean,
+    savedGamesCount: Int = 0,
+    onOpenGameStudio: () -> Unit = {},
+    onPlayGameArtifact: (title: String, prompt: String, htmlCode: String, modelUsed: String?) -> Unit = { _, _, _, _ -> },
+    onSaveGameArtifact: (title: String, prompt: String, htmlCode: String, modelUsed: String?) -> Unit = { _, _, _, _ -> },
     onToggleTheme: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -247,6 +254,15 @@ fun ChatScreen(
                 conversationsState = conversationsState,
                 activeConversationId = activeConversationId,
                 isDarkTheme = isDarkTheme,
+                isGameStudioActive = false,
+                savedGamesCount = savedGamesCount,
+                onOpenChat = {
+                    if (!isExpandedScreen) scope.launch { drawerState.close() }
+                },
+                onOpenGameStudio = {
+                    if (!isExpandedScreen) scope.launch { drawerState.close() }
+                    onOpenGameStudio()
+                },
                 onNewChat = {
                     viewModel.startNewChat()
                     if (!isExpandedScreen) scope.launch { drawerState.close() }
@@ -331,6 +347,16 @@ fun ChatScreen(
                             }
                         },
                         actions = {
+                            IconButton(
+                                onClick = onOpenGameStudio,
+                                modifier = Modifier.testTag("top_game_studio_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SportsEsports,
+                                    contentDescription = stringResource(R.string.open_game_studio),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             IconButton(
                                 onClick = { viewModel.startNewChat() },
                                 modifier = Modifier.testTag("top_new_chat_button")
@@ -426,12 +452,25 @@ fun ChatScreen(
                                         UserMessageBubble(message = msg)
                                     } else {
                                         val isLastModelMsg = idx == messages.lastIndex && !isGenerating
+                                        val precedingPrompt = remember(messages, idx) {
+                                            messages.take(idx).lastOrNull { it.isFromUser }?.text.orEmpty()
+                                        }
                                         AssistantMessageBlock(
                                             message = msg,
+                                            precedingPrompt = precedingPrompt,
                                             isSpeaking = speakingMessageId == msg.id,
                                             showRegenerate = isLastModelMsg,
                                             onToggleSpeak = { handleSpeakToggle(msg) },
                                             onRegenerate = { viewModel.regenerateLastReply() },
+                                            onPlayGameArtifact = { title, html ->
+                                                onPlayGameArtifact(title, precedingPrompt, html, msg.modelUsed)
+                                            },
+                                            onSaveGameArtifact = { title, html ->
+                                                onSaveGameArtifact(title, precedingPrompt, html, msg.modelUsed)
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("تم إرسال اللعبة إلى مكتبة الألعاب")
+                                                }
+                                            },
                                             onCopied = {
                                                 scope.launch {
                                                     snackbarHostState.showSnackbar("تم النسخ إلى الحافظة")
@@ -509,7 +548,7 @@ private fun EmptyChatWelcomeCanvas(
     modifier: Modifier = Modifier
 ) {
     val firstName = userName?.trim()?.split(" ")?.firstOrNull().orEmpty()
-    val greeting = if (firstName.isNotBlank()) "أهلاً $firstName، كيف أساعدك اليوم؟" else "مرحباً بك في أفق AI"
+    val greeting = if (firstName.isNotBlank()) "أهلاً $firstName، كيف أساعدك اليوم؟" else "مرحباً بك في نوفا AI"
 
     Column(
         modifier = modifier
@@ -526,7 +565,7 @@ private fun EmptyChatWelcomeCanvas(
             modifier = Modifier.size(84.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_ai_orb_1796735252653),
+                painter = painterResource(id = R.drawable.nova_ai_orb_1797960000690),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -657,13 +696,29 @@ private fun UserMessageBubble(message: ChatMessage) {
 @Composable
 private fun AssistantMessageBlock(
     message: ChatMessage,
+    precedingPrompt: String,
     isSpeaking: Boolean,
     showRegenerate: Boolean,
     onToggleSpeak: () -> Unit,
     onRegenerate: () -> Unit,
+    onPlayGameArtifact: (title: String, htmlCode: String) -> Unit,
+    onSaveGameArtifact: (title: String, htmlCode: String) -> Unit,
     onCopied: () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
+    val extractedGame = remember(message.id, message.text) {
+        GameHtmlExtractor.extract(
+            rawOutput = message.text,
+            fallbackTitle = precedingPrompt.take(40).ifBlank { "لعبة ذكاء اصطناعي" }
+        )
+    }
+    val displayMarkdown = remember(message.id, message.text, extractedGame) {
+        if (extractedGame != null) {
+            GameHtmlExtractor.stripHtmlFenceForDisplay(message.text)
+        } else {
+            message.text
+        }
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -689,9 +744,20 @@ private fun AssistantMessageBlock(
 
         Column(modifier = Modifier.weight(1f)) {
             MarkdownMessageText(
-                markdown = message.text,
+                markdown = displayMarkdown,
                 textColor = MaterialTheme.colorScheme.onBackground
             )
+
+            if (extractedGame != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                GameArtifactCard(
+                    title = extractedGame.title,
+                    htmlCode = extractedGame.htmlCode,
+                    onPlayClick = { onPlayGameArtifact(extractedGame.title, extractedGame.htmlCode) },
+                    onSaveClick = { onSaveGameArtifact(extractedGame.title, extractedGame.htmlCode) },
+                    onCopied = onCopied
+                )
+            }
 
             Spacer(modifier = Modifier.height(6.dp))
 
@@ -795,6 +861,11 @@ private fun ThinkingIndicatorRow() {
 
 @Composable
 private fun StreamingAssistantBlock(text: String) {
+    val isBuildingGameHtml = remember(text) {
+        text.contains("```html", ignoreCase = true) ||
+            text.contains("<!doctype html", ignoreCase = true)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -806,7 +877,7 @@ private fun StreamingAssistantBlock(text: String) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
+                    imageVector = if (isBuildingGameHtml) Icons.Rounded.SportsEsports else Icons.Rounded.AutoAwesome,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -815,10 +886,59 @@ private fun StreamingAssistantBlock(text: String) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            MarkdownMessageText(
-                markdown = "$text ▍",
-                textColor = MaterialTheme.colorScheme.onBackground
-            )
+            if (isBuildingGameHtml) {
+                val intro = remember(text) {
+                    val idx = listOf(
+                        text.indexOf("```html", ignoreCase = true),
+                        text.indexOf("<!doctype html", ignoreCase = true)
+                    ).filter { it >= 0 }.minOrNull() ?: 0
+                    text.substring(0, idx).trim()
+                }
+                if (intro.isNotEmpty()) {
+                    MarkdownMessageText(
+                        markdown = intro,
+                        textColor = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                val lines = remember(text) { text.lines().size }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "جارٍ برمجة وتجهيز لعبتك...",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "تمت كتابة نحو $lines سطراً برمجياً • ستظهر جاهزة للعب فور الانتهاء",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
+            } else {
+                MarkdownMessageText(
+                    markdown = "$text ▍",
+                    textColor = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
     }
 }

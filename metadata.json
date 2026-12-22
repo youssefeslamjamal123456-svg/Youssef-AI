@@ -1,6 +1,6 @@
 {
-  "name": "أفق AI",
-  "description": "مساعد ذكاء اصطناعي ذكي للمحادثة الفورية، تحليل الصور، وحفظ المحادثات سحابياً.",
+  "name": "نوفا AI",
+  "description": "مساعد ذكاء اصطناعي للمحادثة الفورية وصناعة ألعاب HTML5 جاهزة للعب بلا حدود مع حفظ سحابي.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

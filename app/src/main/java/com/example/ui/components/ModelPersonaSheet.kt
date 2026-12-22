@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -98,6 +99,7 @@ fun ModelPersonaSheet(
                     val icon = when (persona) {
                         AssistantPersona.GENERAL -> Icons.Rounded.Psychology
                         AssistantPersona.CODER -> Icons.Rounded.Code
+                        AssistantPersona.GAMEDEV -> Icons.Rounded.SportsEsports
                         AssistantPersona.WRITER -> Icons.Rounded.Create
                         AssistantPersona.TUTOR -> Icons.Rounded.School
                         AssistantPersona.TRANSLATOR -> Icons.Rounded.Translate

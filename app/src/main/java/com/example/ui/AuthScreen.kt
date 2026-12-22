@@ -82,7 +82,7 @@ fun AuthScreen(
                 .height(260.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_auth_banner_1796735254023),
+                painter = painterResource(id = R.drawable.nova_auth_banner_1797960000079),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -128,7 +128,7 @@ fun AuthScreen(
                     modifier = Modifier.size(104.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_ai_orb_1796735252653),
+                        painter = painterResource(id = R.drawable.nova_ai_orb_1797960000690),
                         contentDescription = stringResource(R.string.app_name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

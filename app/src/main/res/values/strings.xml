@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">أفق AI</string>
-    <string name="auth_tagline">مساعدك الذكي الشخصي للمحادثة والبرمجة وتحليل الصور</string>
+    <string name="app_name">نوفا AI</string>
+    <string name="auth_tagline">مساعدك الذكي للمحادثة والبرمجة وصناعة الألعاب الجاهزة بلا حدود</string>
     <string name="auth_sign_in_google">المتابعة بحساب Google</string>
     <string name="auth_feature_chat">محادثات فورية ذكية بالعربية والإنجليزية</string>
     <string name="auth_feature_vision">تحليل الصور والأكواد والمستندات بذكاء</string>
@@ -11,7 +11,7 @@
     <string name="pinned_chats">المثبتة</string>
     <string name="recent_chats">الأخيرة</string>
     <string name="no_chats_yet">لا توجد محادثات محفوظة بعد</string>
-    <string name="prompt_hint">اسأل أفق AI أي شيء...</string>
+    <string name="prompt_hint">اسأل نوفا AI أو اطلب لعبة...</string>
     <string name="attach_image">إرفاق صورة</string>
     <string name="remove_image">إزالة الصورة</string>
     <string name="send_message">إرسال</string>
@@ -39,4 +39,18 @@
     <string name="retry">إعادة المحاولة</string>
     <string name="thinking_label">جارٍ التفكير...</string>
     <string name="open_menu">فتح القائمة</string>
+    <string name="game_studio_title">استوديو الألعاب</string>
+    <string name="my_games_library">مكتبة ألعابي (بلا حدود)</string>
+    <string name="generate_game_btn">اصنع اللعبة الآن</string>
+    <string name="play_now">العب الآن</string>
+    <string name="save_to_library">حفظ في مكتبتي</string>
+    <string name="save_short">حفظ</string>
+    <string name="view_code">عرض الكود</string>
+    <string name="back">رجوع</string>
+    <string name="remix_game">تطوير اللعبة</string>
+    <string name="restart_game">إعادة تشغيل اللعبة</string>
+    <string name="favorite_game">إضافة للمفضلة</string>
+    <string name="share_game">مشاركة اللعبة</string>
+    <string name="open_game_studio">استوديو الألعاب</string>
+    <string name="back_to_chat">المحادثة</string>
 </resources>

@@ -248,3 +248,109 @@ test("Cross-user access to conversations and messages is strictly denied", async
       })
   );
 });
+
+function validGamePayload(uid, nowMs = Date.now() - 2000) {
+  const ts = new Date(nowMs);
+  return {
+    userId: uid,
+    title: "سباق الفضاء نيون",
+    prompt: "اعمل لعبة سباق سفن فضاء بأسلوب نيون",
+    genre: "arcade",
+    htmlCode: "<!DOCTYPE html><html><head><title>Space</title></head><body><canvas id='c'></canvas></body></html>",
+    favorite: false,
+    playCount: 0,
+    modelUsed: "gemini-4-hydrogen",
+    createdAt: ts,
+    updatedAt: ts,
+  };
+}
+
+test("Owner can create, list, update, remix, increment playCount, and delete games", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const gameRef = aliceDb.collection("users").doc(ALICE_UID).collection("games").doc("game_1");
+
+  await assertSucceeds(gameRef.set(validGamePayload(ALICE_UID)));
+
+  // List matches repository query: .orderBy("updatedAt", DESCENDING)
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("games")
+      .orderBy("updatedAt", "desc")
+      .get()
+  );
+
+  // Action 1: Favorite / rename
+  await assertSucceeds(
+    gameRef.update({
+      title: "حرب النجوم",
+      favorite: true,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Action 2: Increment playCount
+  await assertSucceeds(
+    gameRef.update({
+      playCount: 1,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Action 3: AI Remix
+  await assertSucceeds(
+    gameRef.update({
+      title: "حرب النجوم v2",
+      prompt: "أضف وحش زعيم ومؤثرات انفجار",
+      genre: "action",
+      htmlCode: "<!DOCTYPE html><html><head><title>Star V2</title></head><body><canvas id='c'></canvas></body></html>",
+      modelUsed: "gemini-3.5-flash-lite",
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Reject ghost field
+  await assertFails(
+    gameRef.update({
+      favorite: false,
+      isPremium: true,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+
+  // Reject immutable createdAt change
+  await assertFails(
+    gameRef.update({
+      playCount: 2,
+      createdAt: new Date(Date.now() - 100),
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+
+  // Reject @DocumentId "id" key on create
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("games").doc("game_2").set({
+      id: "game_2",
+      ...validGamePayload(ALICE_UID),
+    })
+  );
+
+  await assertSucceeds(gameRef.delete());
+});
+
+test("Cross-user access to saved games is strictly denied", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("users").doc(BOB_UID).collection("games").doc("bob_game").set(
+      validGamePayload(BOB_UID)
+    );
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("games").get());
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("games").doc("bob_game").get());
+  await assertFails(
+    aliceDb.collection("users").doc(BOB_UID).collection("games").doc("bob_game").update({
+      favorite: true,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(aliceDb.collection("users").doc(BOB_UID).collection("games").doc("bob_game").delete());
+});
